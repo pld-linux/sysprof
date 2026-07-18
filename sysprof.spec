@@ -1,26 +1,29 @@
 # TODO: switch to gtk4-update-icon-cache
 #
 # Conditional build:
+%bcond_without	apidocs		# API documentation
 %bcond_without	debuginfod	# debuginfod integration
 %bcond_without	sysprofd	# daemon to run UI without root permissions
 #
 Summary:	Sampling CPU profiler for Linux
 Summary(pl.UTF-8):	Próbkujący profiler procesora dla Linuksa
 Name:		sysprof
-Version:	49.0
+Version:	50.0
 Release:	1
 License:	GPL v3+
 Group:		Applications/System
-Source0:	https://download.gnome.org/sources/sysprof/49/%{name}-%{version}.tar.xz
-# Source0-md5:	9bd4f8e920978d98db41cc1427479d5c
+Source0:	https://download.gnome.org/sources/sysprof/50/%{name}-%{version}.tar.xz
+# Source0-md5:	861fbee8b70f6e064ee1aa7a1a5bccb9
 Patch0:		no-cache-update.patch
 URL:		https://www.sysprof.com/
 BuildRequires:	cairo-devel
 # -std=gnu17
 BuildRequires:	gcc >= 6:7
 BuildRequires:	gettext-tools >= 0.19.6
+%{?with_apidocs:BuildRequires:	gi-docgen}
 BuildRequires:	glib2-devel >= 1:2.80.0
-BuildRequires:	gtk4-devel >= 4.15
+BuildRequires:	gobject-introspection-devel
+BuildRequires:	gtk4-devel >= 4.19.4
 %{?with_debuginfod:BuildRequires:	elfutils-debuginfod-devel}
 BuildRequires:	json-glib-devel
 BuildRequires:	libadwaita-devel >= 1.6.0
@@ -33,6 +36,7 @@ BuildRequires:	ninja >= 1.5
 BuildRequires:	pango-devel
 BuildRequires:	pkgconfig >= 1:0.22
 BuildRequires:	polkit-devel >= 0.114
+BuildRequires:	rpm-build >= 4.6
 BuildRequires:	rpmbuild(macros) >= 2.042
 %{?with_sysprofd:BuildRequires:	systemd-devel >= 1:222}
 BuildRequires:	tar >= 1:1.22
@@ -93,6 +97,18 @@ Header files for sysprof library.
 %description devel -l pl.UTF-8
 Pliki nagłówkowe biblioteki sysprof.
 
+%package apidocs
+Summary:	API documentation for sysprof library
+Summary(pl.UTF-8):	Dokumentacja API biblioteki sysprof
+Group:		Documentation
+BuildArch:	noarch
+
+%description apidocs
+API documentation for sysprof library.
+
+%description apidocs -l pl.UTF-8
+Dokumentacja API biblioteki sysprof.
+
 %package ui
 Summary:	The sysprof graphical user interface
 Summary(pl.UTF-8):	Graficzny interfejs użytkownika profilera sysprof
@@ -101,7 +117,7 @@ Requires(post,postun):	desktop-file-utils
 Requires(post,postun):	glib2 >= 1:2.80.0
 Requires(post,postun):	gtk-update-icon-cache
 Requires:	%{name} = %{version}-%{release}
-Requires:	gtk4 >= 4.15
+Requires:	gtk4 >= 4.19.4
 Requires:	hicolor-icon-theme
 Requires:	libadwaita >= 1.6.0
 Requires:	libpanel >= 1.4
@@ -121,6 +137,8 @@ Graficzny interfejs użytkownika profilera sysprof.
 %meson \
 	--default-library=shared \
 	-Ddebuginfod=%{__enabled_disabled debuginfod} \
+	%{?with_apidocs:-Ddocs=true} \
+	-Dintrospection=enabled \
 	-Dpolkit-agent=enabled \
 	%{!?with_sysprofd:-Dsysprofd=host}
 
@@ -130,6 +148,11 @@ Graficzny interfejs użytkownika profilera sysprof.
 rm -rf $RPM_BUILD_ROOT
 
 %meson_install
+
+%if %{with apidocs}
+install -d $RPM_BUILD_ROOT%{_gidocdir}
+%{__mv} $RPM_BUILD_ROOT%{_docdir}/sysprof-6 $RPM_BUILD_ROOT%{_gidocdir}
+%endif
 
 %find_lang %{name} -o %{name}-ui.lang --with-gnome --without-mo
 %find_lang %{name}
@@ -178,23 +201,31 @@ rm -rf $RPM_BUILD_ROOT
 
 %files libs
 %defattr(644,root,root,755)
-%attr(755,root,root) %{_libdir}/libsysprof-6.so.*.*.*
-%attr(755,root,root) %ghost %{_libdir}/libsysprof-6.so.6
-%attr(755,root,root) %{_libdir}/libsysprof-memory-6.so
-%attr(755,root,root) %{_libdir}/libsysprof-speedtrack-6.so
-%attr(755,root,root) %{_libdir}/libsysprof-tracer-6.so
+%{_libdir}/libsysprof-6.so.*.*.*
+%ghost %{_libdir}/libsysprof-6.so.6
+%{_libdir}/libsysprof-memory-6.so
+%{_libdir}/libsysprof-speedtrack-6.so
+%{_libdir}/libsysprof-tracer-6.so
+%{_libdir}/girepository-1.0/Sysprof-6.typelib
 
 %files devel
 %defattr(644,root,root,755)
-%attr(755,root,root) %{_libdir}/libsysprof-6.so
+%{_libdir}/libsysprof-6.so
 %{_libdir}/libsysprof-capture-4.a
 %{_includedir}/sysprof-6
+%{_datadir}/gir-1.0/Sysprof-6.gir
 %{_pkgconfigdir}/sysprof-6.pc
 %{_pkgconfigdir}/sysprof-capture-4.pc
 %{_datadir}/dbus-1/interfaces/org.gnome.Sysprof.Agent.xml
 %if %{with sysprofd}
 %{_datadir}/dbus-1/interfaces/org.gnome.Sysprof3.Profiler.xml
 %{_datadir}/dbus-1/interfaces/org.gnome.Sysprof3.Service.xml
+%endif
+
+%if %{with apidocs}
+%files apidocs
+%defattr(644,root,root,755)
+%{_gidocdir}/sysprof-6
 %endif
 
 %files ui -f %{name}-ui.lang
