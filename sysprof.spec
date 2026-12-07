@@ -8,12 +8,12 @@
 Summary:	Sampling CPU profiler for Linux
 Summary(pl.UTF-8):	Próbkujący profiler procesora dla Linuksa
 Name:		sysprof
-Version:	50.0
+Version:	51.0
 Release:	1
 License:	GPL v3+
 Group:		Applications/System
-Source0:	https://download.gnome.org/sources/sysprof/50/%{name}-%{version}.tar.xz
-# Source0-md5:	861fbee8b70f6e064ee1aa7a1a5bccb9
+Source0:	https://download.gnome.org/sources/sysprof/51/%{name}-%{version}.tar.xz
+# Source0-md5:	a49e71e3b8c792a6c56d86dcab2bde2c
 Patch0:		no-cache-update.patch
 URL:		https://www.sysprof.com/
 BuildRequires:	cairo-devel
@@ -27,7 +27,7 @@ BuildRequires:	gtk4-devel >= 4.19.4
 %{?with_debuginfod:BuildRequires:	elfutils-debuginfod-devel}
 BuildRequires:	json-glib-devel
 BuildRequires:	libadwaita-devel >= 1.6.0
-BuildRequires:	libdex-devel >= 0.9
+BuildRequires:	libdex-devel >= 1.2
 BuildRequires:	libpanel-devel >= 1.4
 BuildRequires:	libstdc++-devel >= 6:7
 BuildRequires:	libunwind-devel
@@ -42,7 +42,7 @@ BuildRequires:	rpmbuild(macros) >= 2.042
 BuildRequires:	tar >= 1:1.22
 BuildRequires:	xz
 BuildRequires:	yelp-tools
-Requires:	%{name}-libs = %{version}-%{release}
+Requires:	%{name}-libs%{?_isa} = %{version}-%{release}
 %{?with_sysprofd:Requires:	polkit >= 0.114}
 %{?with_sysprofd:Requires:	systemd-units >= 1:222}
 Requires:	uname(release) >= 2.6.31
@@ -68,8 +68,8 @@ Wystarczy załadować moduł jądra i uruchomić sysprof.
 Summary:	The sysprof profiler library
 Summary(pl.UTF-8):	Biblioteka profilera sysprof
 Group:		Libraries
-Requires:	glib2 >= 1:2.80.0
-Requires:	libdex >= 0.9
+Requires:	glib2%{?_isa} >= 1:2.80.0
+Requires:	libdex%{?_isa} >= 1.2
 Obsoletes:	sysprof-ui-libs < 45
 
 %description libs
@@ -82,12 +82,12 @@ Biblioteka profilera sysprof.
 Summary:	Header files for sysprof library
 Summary(pl.UTF-8):	Pliki nagłówkowe biblioteki sysprof
 Group:		Development/Libraries
-Requires:	%{name}-libs = %{version}-%{release}
-Requires:	glib2-devel >= 1:2.80.0
-Requires:	json-glib-devel
-Requires:	libdex-devel >= 0.9
-%{?with_sysprofd:Requires:	polkit-devel >= 0.114}
-%{?with_sysprofd:Requires:	systemd-devel >= 1:222}
+Requires:	%{name}-libs%{?_isa} = %{version}-%{release}
+Requires:	glib2-devel%{?_isa} >= 1:2.80.0
+Requires:	json-glib-devel%{?_isa}
+Requires:	libdex-devel%{?_isa} >= 1.2
+%{?with_sysprofd:Requires:	polkit-devel%{?_isa} >= 0.114}
+%{?with_sysprofd:Requires:	systemd-devel%{?_isa} >= 1:222}
 Obsoletes:	sysprof-static < 3.28.0
 Obsoletes:	sysprof-ui-devel < 45
 
@@ -116,11 +116,11 @@ Group:		Applications/System
 Requires(post,postun):	desktop-file-utils
 Requires(post,postun):	glib2 >= 1:2.80.0
 Requires(post,postun):	gtk-update-icon-cache
-Requires:	%{name} = %{version}-%{release}
-Requires:	gtk4 >= 4.19.4
+Requires:	%{name}%{?_isa} = %{version}-%{release}
+Requires:	gtk4%{?_isa} >= 4.19.4
 Requires:	hicolor-icon-theme
-Requires:	libadwaita >= 1.6.0
-Requires:	libpanel >= 1.4
+Requires:	libadwaita%{?_isa} >= 1.6.0
+Requires:	libpanel%{?_isa} >= 1.4
 Requires:	shared-mime-info
 
 %description ui
@@ -138,9 +138,14 @@ Graficzny interfejs użytkownika profilera sysprof.
 	--default-library=shared \
 	-Ddebuginfod=%{__enabled_disabled debuginfod} \
 	%{?with_apidocs:-Ddocs=true} \
+	-Dgtk=true \
+	-Dhelp=true \
+	-Dinstall-static=true \
 	-Dintrospection=enabled \
+	-Dlibsysprof=true \
 	-Dpolkit-agent=enabled \
-	%{!?with_sysprofd:-Dsysprofd=host}
+	%{!?with_sysprofd:-Dsysprofd=host} \
+	-Dtools=true
 
 %meson_build
 
